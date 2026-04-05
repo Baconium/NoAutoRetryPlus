@@ -42,9 +42,7 @@ private:
         auto children = this->getChildren();
         if (!children) return false;
 
-        CCObject* obj = nullptr;
-        CCARRAY_FOREACH(children, obj) {
-            auto node = static_cast<cocos2d::CCNode*>(obj);
+        for (auto node : CCArrayExt<cocos2d::CCNode*>(children)) {
             if (!node) continue;
 
             if (typeinfo_cast<RetryLevelLayer*>(node)) {
@@ -229,9 +227,7 @@ public:
         bool found = false;
 
         float maxCenterX = -FLT_MAX;
-        CCObject* obj = nullptr;
-        CCARRAY_FOREACH(menu->getChildren(), obj) {
-            auto node = static_cast<cocos2d::CCNode*>(obj);
+        for (auto node : menu->getChildrenExt<cocos2d::CCNode*>()) {
             if (!node || !node->isVisible()) continue;
 
             auto box = node->boundingBox();
@@ -316,9 +312,7 @@ public:
         bool found = false;
 
         float minCenterX = FLT_MAX;
-        CCObject* obj = nullptr;
-        CCARRAY_FOREACH(menu->getChildren(), obj) {
-            auto node = static_cast<cocos2d::CCNode*>(obj);
+        for (auto node : menu->getChildrenExt<cocos2d::CCNode*>()) {
             if (!node || !node->isVisible()) continue;
 
             auto box = node->boundingBox();
@@ -377,11 +371,11 @@ public:
         }
     }
 
-    void keyDown(cocos2d::enumKeyCodes key) override {
+    void keyDown(cocos2d::enumKeyCodes key, double timestamp) override {
         if (shouldMapUpArrow(key)) {
             key = cocos2d::enumKeyCodes::KEY_Space;
         }
-        RetryLevelLayer::keyDown(key);
+        RetryLevelLayer::keyDown(key, timestamp);
     }
 
     bool ccTouchBegan(cocos2d::CCTouch* touch, cocos2d::CCEvent* event) override {
@@ -395,61 +389,61 @@ public:
 
 class $modify(NoAutoRetryPlusLevelInfoLayer, LevelInfoLayer) {
 public:
-    void keyDown(cocos2d::enumKeyCodes key) override {
+    void keyDown(cocos2d::enumKeyCodes key, double timestamp) override {
         if (shouldMapUpArrow(key)) {
             key = cocos2d::enumKeyCodes::KEY_Space;
         }
-        LevelInfoLayer::keyDown(key);
+        LevelInfoLayer::keyDown(key, timestamp);
     }
 };
 
 class $modify(NoAutoRetryPlusLevelSelectLayer, LevelSelectLayer) {
 public:
-    void keyDown(cocos2d::enumKeyCodes key) override {
+    void keyDown(cocos2d::enumKeyCodes key, double timestamp) override {
         if (shouldMapUpArrow(key)) {
             key = cocos2d::enumKeyCodes::KEY_Space;
         }
-        LevelSelectLayer::keyDown(key);
+        LevelSelectLayer::keyDown(key, timestamp);
     }
 };
 
 class $modify(NoAutoRetryPlusEditLevelLayer, EditLevelLayer) {
 public:
-    void keyDown(cocos2d::enumKeyCodes key) override {
+    void keyDown(cocos2d::enumKeyCodes key, double timestamp) override {
         if (shouldMapUpArrow(key)) {
             key = cocos2d::enumKeyCodes::KEY_Space;
         }
-        EditLevelLayer::keyDown(key);
+        EditLevelLayer::keyDown(key, timestamp);
     }
 };
 
 class $modify(NoAutoRetryPlusFLAlertLayer, FLAlertLayer) {
 public:
-    void keyDown(cocos2d::enumKeyCodes key) override {
+    void keyDown(cocos2d::enumKeyCodes key, double timestamp) override {
         if (shouldMapUpArrow(key)) {
             key = cocos2d::enumKeyCodes::KEY_Space;
         }
-        FLAlertLayer::keyDown(key);
+        FLAlertLayer::keyDown(key, timestamp);
     }
 };
 
 class $modify(NoAutoRetryPlusMenuLayer, MenuLayer) {
 public:
-    void keyDown(cocos2d::enumKeyCodes key) override {
+    void keyDown(cocos2d::enumKeyCodes key, double timestamp) override {
         if (shouldMapUpArrow(key)) {
             key = cocos2d::enumKeyCodes::KEY_Space;
         }
-        MenuLayer::keyDown(key);
+        MenuLayer::keyDown(key, timestamp);
     }
 };
 
 class $modify(NoAutoRetryPlusPauseLayer, PauseLayer) {
 public:
-    void keyDown(cocos2d::enumKeyCodes key) override {
+    void keyDown(cocos2d::enumKeyCodes key, double timestamp) override {
         if (shouldMapUpArrow(key)) {
             key = cocos2d::enumKeyCodes::KEY_Space;
         }
-        PauseLayer::keyDown(key);
+        PauseLayer::keyDown(key, timestamp);
     }
 };
 
@@ -490,9 +484,7 @@ public:
 
         auto touchPos = touch->getLocation();
         
-        CCObject* obj = nullptr;
-        CCARRAY_FOREACH(menu->getChildren(), obj) {
-            auto node = static_cast<cocos2d::CCNode*>(obj);
+        for (auto node : menu->getChildrenExt<cocos2d::CCNode*>()) {
             if (!node || !node->isVisible()) continue;
 
             auto box = node->boundingBox();
@@ -570,9 +562,7 @@ public:
         bool found = false;
 
         float minCenterX = FLT_MAX;
-        CCObject* obj = nullptr;
-        CCARRAY_FOREACH(menu->getChildren(), obj) {
-            auto node = static_cast<cocos2d::CCNode*>(obj);
+        for (auto node : menu->getChildrenExt<cocos2d::CCNode*>()) {
             if (!node || !node->isVisible()) continue;
 
             auto box = node->boundingBox();
@@ -628,11 +618,11 @@ public:
         }
     }
 
-    void keyDown(cocos2d::enumKeyCodes key) override {
+    void keyDown(cocos2d::enumKeyCodes key, double timestamp) override {
         if (shouldMapUpArrow(key)) {
             key = cocos2d::enumKeyCodes::KEY_Space;
         }
-        EndLevelLayer::keyDown(key);
+        EndLevelLayer::keyDown(key, timestamp);
     }
 
     bool ccTouchBegan(cocos2d::CCTouch* touch, cocos2d::CCEvent* event) override {

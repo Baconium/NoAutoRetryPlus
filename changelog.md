@@ -1,3 +1,8 @@
+## v1.1.1 - 4/5/26
+
+* Updated to support 2.2081
+* Removed Herobrine
+
 ## v1.1.0 - 1/7/26
 
 * New feature: Instant retry. makes it so clicking retry activates on mouse down rather than mouse up. useful for levels like low death that make you click on frame one.
