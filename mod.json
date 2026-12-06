@@ -1,14 +1,14 @@
 {
-    "geode": "5.5.3",
+    "geode": "6.1.0",
     "gd": {
-        "win": "2.2081",
-        "android": "2.2081",
-        "mac": "2.2081",
-        "ios": "2.2081"
+        "win": "2.2091",
+        "android": "2.2091",
+        "mac": "2.2091",
+        "ios": "2.2091"
     },
     "id": "baconmania.noautoretryplus",
     "name": "No Auto Retry+",
-    "version": "v1.1.1",
+    "version": "v1.2",
     "developer": "BaconMania",
     "description": "Bugfixes and enhancements for disabling the 'Auto Retry' option",
     "links": {
@@ -21,6 +21,27 @@
         "gameplay"
     ],
     "settings": {
+        "death-screen-delay-ms": {
+            "type": "int",
+            "name": "Death screen delay (ms)",
+            "description": "Time between dying and the death screen appearing in milliseconds",
+            "default": 500,
+            "min": 0,
+            "max": 10000,
+            "control": { "arrow-step": 50 }
+        },
+        "death-screen-real-time": {
+            "type": "bool",
+            "name": "Ignore speedhack",
+            "description": "Use real time for the death screen delay. Useful for speedhacking levels so that you don't have to wait 2 seconds to respawn at .25x speed'",
+            "default": true
+        },
+        "cancel-death-screen-on-pause": {
+            "type": "bool",
+            "name": "Cancel death screen on pause",
+            "description": "When this option is enabled, if you pause between your death and the death screen appearing, the level will automatically restart after unpausing instead of showing the death screen",
+            "default": false
+        },
         "practice-death-screen": {
             "type": "bool",
             "name": "Practice mode death screen",
@@ -42,7 +63,7 @@
         "instant-retry": {
             "type": "bool",
             "name": "Instant retry",
-            "description": "Retry the current level on mouse down rather than mouse up, useful for levels that require you to jump on the first frame. (ex. low death.)",
+            "description": "Retry the current level on mouse down rather than mouse up. This allows you to jump on frame one of the level, which is necessary for some levels (ex. low death)",
             "default": false
         },
         "up-arrow-retry": {

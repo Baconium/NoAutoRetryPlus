@@ -8,14 +8,63 @@
 #include <Geode/modify/MenuLayer.hpp>
 #include <Geode/modify/PauseLayer.hpp>
 #include <Geode/modify/EndLevelLayer.hpp>
+#include <Geode/modify/CCActionInterval.hpp>
+#include <Geode/modify/CCScheduler.hpp>
 #include <Geode/cocos/CCDirector.h>
+#include <chrono>
 
 using namespace geode::prelude;
+
+namespace {
+    using Clock = std::chrono::steady_clock;
+    Clock::time_point lastSchedulerTick;
+    float realFrameTime = 0.f;
+    WeakRef<RetryLevelLayer> realTimeRetryLayer;
+
+    bool ignoreSpeedhack() {
+        return Mod::get()->getSettingValue<bool>("death-screen-real-time");
+    }
+
+    void trackRetryLayer(RetryLevelLayer* layer) {
+        if (layer && ignoreSpeedhack()) realTimeRetryLayer = layer;
+    }
+}
+
+class $modify(NoAutoRetryPlusScheduler, cocos2d::CCScheduler) {
+    void update(float dt) {
+        auto now = Clock::now();
+        realFrameTime = lastSchedulerTick == Clock::time_point{}
+            ? 0.f : std::chrono::duration<float>(now - lastSchedulerTick).count();
+        lastSchedulerTick = now;
+        CCScheduler::update(dt);
+    }
+};
+
+class $modify(NoAutoRetryPlusActionInterval, cocos2d::CCActionInterval) {
+    void step(float dt) override {
+        if (realTimeRetryLayer.valid() && ignoreSpeedhack()) {
+            auto layer = realTimeRetryLayer.lock();
+            for (auto node = this->getTarget(); node; node = node->getParent()) {
+                if (node == layer.data()) {
+                    dt = realFrameTime;
+                    break;
+                }
+            }
+        }
+        CCActionInterval::step(dt);
+    }
+};
 
 class $modify(NoAutoRetryPlusPlayLayer, PlayLayer) {
 public:
     struct Fields {
         bool deathScreenScheduledOrShown = false;
+        bool deathScreenCanceled = false;
+        bool managedNormalDeath = false;
+        bool showingManagedDeath = false;
+        float elapsedGameTime = 0.f;
+        Clock::time_point deathTime;
+        Clock::time_point pausedAt;
     };
 
 private:
@@ -36,6 +85,10 @@ private:
     void clearDeathScreenState() {
         this->unschedule(schedule_selector(NoAutoRetryPlusPlayLayer::onPracticeDeathDelay));
         m_fields->deathScreenScheduledOrShown = false;
+        m_fields->deathScreenCanceled = false;
+        m_fields->managedNormalDeath = false;
+        m_fields->showingManagedDeath = false;
+        m_fields->pausedAt = {};
     }
 
     bool hasRetryLayerChild() {
@@ -65,6 +118,7 @@ public:
 
         this->addChild(layer, 100);
         layer->enterLayer();
+        trackRetryLayer(layer);
 
         if (isPracticeCursorForced()) {
             if (auto director = cocos2d::CCDirector::sharedDirector()) {
@@ -80,7 +134,7 @@ public:
     }
 
     void onPracticeDeathDelay(float dt) {
-        if (!isPracticeDeathScreenEnabled()) {
+        if (!m_fields->deathScreenCanceled && m_isPracticeMode && !isPracticeDeathScreenEnabled()) {
             clearDeathScreenState();
             return;
         }
@@ -89,14 +143,43 @@ public:
             return;
         }
 
-        if (!createRetryLayerOnce()) {
-            this->scheduleOnce(
-                schedule_selector(NoAutoRetryPlusPlayLayer::onPracticeDeathDelay),
-                0.05f
-            );
+        if (!m_player1 || !m_player1->m_isDead) {
+            clearDeathScreenState();
+            return;
+        }
+        if (m_isPaused) return;
+        m_fields->elapsedGameTime += dt;
+        auto delay = Mod::get()->getSettingValue<int64_t>("death-screen-delay-ms") / 1000.0;
+        auto elapsed = ignoreSpeedhack()
+            ? std::chrono::duration<double>(Clock::now() - m_fields->deathTime).count()
+            : m_fields->elapsedGameTime;
+        if (elapsed < delay) return;
+
+        if (m_fields->deathScreenCanceled) {
+            this->resetLevel();
             return;
         }
 
+        if (m_isPracticeMode) {
+            if (!createRetryLayerOnce()) return;
+        } else {
+            m_fields->showingManagedDeath = true;
+            PlayLayer::showRetryLayer();
+            m_fields->showingManagedDeath = false;
+            if (auto children = this->getChildren()) {
+                for (auto node : CCArrayExt<cocos2d::CCNode*>(children)) {
+                    if (auto layer = typeinfo_cast<RetryLevelLayer*>(node)) trackRetryLayer(layer);
+                }
+            }
+        }
+        this->unschedule(schedule_selector(NoAutoRetryPlusPlayLayer::onPracticeDeathDelay));
+    }
+
+    void scheduleDeathScreen() {
+        m_fields->deathScreenScheduledOrShown = true;
+        m_fields->elapsedGameTime = 0.f;
+        m_fields->deathTime = Clock::now();
+        this->schedule(schedule_selector(NoAutoRetryPlusPlayLayer::onPracticeDeathDelay));
     }
 
     void resetLevel() {
@@ -119,7 +202,29 @@ public:
         PlayLayer::togglePracticeMode(on);
     }
 
+    void pauseGame(bool unfocused) {
+        PlayLayer::pauseGame(unfocused);
+        if (m_isPaused && m_fields->deathScreenScheduledOrShown && !hasRetryLayerChild()) {
+            if (Mod::get()->getSettingValue<bool>("cancel-death-screen-on-pause")) {
+                m_fields->deathScreenCanceled = true;
+            }
+            if (m_fields->pausedAt == Clock::time_point{}) {
+                m_fields->pausedAt = Clock::now();
+            }
+        }
+    }
+
+    void resume() {
+        if (m_fields->pausedAt != Clock::time_point{}) {
+            m_fields->deathTime += Clock::now() - m_fields->pausedAt;
+            m_fields->pausedAt = {};
+        }
+        PlayLayer::resume();
+    }
+
     void showRetryLayer() {
+        if (m_fields->deathScreenCanceled) return;
+        if (m_fields->managedNormalDeath && !m_fields->showingManagedDeath) return;
         if (m_player1 && !m_player1->m_isDead) {
             return;
         }
@@ -129,18 +234,18 @@ public:
                 return;
             }
             PlayLayer::showRetryLayer();
+            if (auto children = this->getChildren()) {
+                for (auto node : CCArrayExt<cocos2d::CCNode*>(children)) {
+                    if (auto layer = typeinfo_cast<RetryLevelLayer*>(node)) trackRetryLayer(layer);
+                }
+            }
             return;
         }
 
         if (m_fields->deathScreenScheduledOrShown) {
             return;
         }
-        m_fields->deathScreenScheduledOrShown = true;
-
-        this->scheduleOnce(
-            schedule_selector(NoAutoRetryPlusPlayLayer::onPracticeDeathDelay),
-            0.4f
-        );
+        scheduleDeathScreen();
     }
 
     void delayedResetLevel() {
@@ -153,10 +258,15 @@ public:
     }
 
     void destroyPlayer(PlayerObject* player, GameObject* object) {
+        bool wasDead = m_player1 && m_player1->m_isDead;
         PlayLayer::destroyPlayer(player, object);
 
+        if (wasDead || !m_player1 || !m_player1->m_isDead) return;
         if (m_isPracticeMode && isPracticeDeathScreenEnabled()) {
             this->showRetryLayer();
+        } else if (!m_isPracticeMode && !GameManager::sharedState()->getGameVariable(GameVar::AutoRetry)) {
+            m_fields->managedNormalDeath = true;
+            scheduleDeathScreen();
         }
     }
 };
