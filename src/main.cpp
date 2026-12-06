@@ -28,6 +28,40 @@ namespace {
     void trackRetryLayer(RetryLevelLayer* layer) {
         if (layer && ignoreSpeedhack()) realTimeRetryLayer = layer;
     }
+
+    RetryLevelLayer* createRetryLayer() {
+#ifdef GEODE_IS_MACOS
+        // this is supplied automatically on windows/android, but not macos
+        auto layer = new RetryLevelLayer();
+        if (layer->init(" ", 230.f, true)) {
+            layer->autorelease();
+            return layer;
+        }
+        delete layer;
+        return nullptr;
+#else
+        return RetryLevelLayer::create();
+#endif
+    }
+
+    void replayFromRetryLayer(RetryLevelLayer* layer) {
+#ifdef GEODE_IS_IOS
+        // ios does not support RetryLevelLayer::onReplay yet
+        if (!layer->m_mainMenu) return;
+        cocos2d::CCMenuItem* retryButton = nullptr;
+        float leftmost = FLT_MAX;
+        for (auto node : layer->m_mainMenu->getChildrenExt<cocos2d::CCNode*>()) {
+            auto item = typeinfo_cast<cocos2d::CCMenuItem*>(node);
+            if (item && item->isVisible() && item->isEnabled() && item->boundingBox().getMidX() < leftmost) {
+                leftmost = item->boundingBox().getMidX();
+                retryButton = item;
+            }
+        }
+        if (retryButton) retryButton->activate();
+#else
+        layer->onReplay(nullptr);
+#endif
+    }
 }
 
 class $modify(NoAutoRetryPlusScheduler, cocos2d::CCScheduler) {
@@ -113,7 +147,7 @@ public:
             return false;
         }
 
-        auto layer = RetryLevelLayer::create();
+        auto layer = createRetryLayer();
         if (!layer) return false;
 
         this->addChild(layer, 100);
@@ -379,7 +413,7 @@ public:
         }
 
         if (isInstantRetryEnabled()) {
-            m_owner->onReplay(nullptr);
+            replayFromRetryLayer(m_owner);
         }
 
         return true;
@@ -387,7 +421,7 @@ public:
 
     void ccTouchEnded(cocos2d::CCTouch* touch, cocos2d::CCEvent* event) override {
         if (m_owner && shouldRetryOnAnyClick() && !isInstantRetryEnabled() && !isTouchOverMenuButton(touch)) {
-            m_owner->onReplay(nullptr);
+            replayFromRetryLayer(m_owner);
         }
     }
 };
@@ -460,7 +494,7 @@ public:
         }
 
         if (isTouchOverRetryButton(touch)) {
-            m_owner->onReplay(nullptr);
+            replayFromRetryLayer(m_owner);
             return true;
         }
 
