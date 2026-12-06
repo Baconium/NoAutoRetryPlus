@@ -39,7 +39,7 @@ jobs:
       - name: Build the mod
         uses: geode-sdk/build-geode-mod@main
         with:
-          sdk: 5.5.3
+          sdk: 6.1.0
           combine: true
           target: ${{ matrix.config.target }}
 
