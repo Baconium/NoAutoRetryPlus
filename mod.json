@@ -24,7 +24,7 @@
         "death-screen-delay-ms": {
             "type": "int",
             "name": "Death screen delay (ms)",
-            "description": "Time between dying and the death screen appearing in milliseconds",
+            "description": "Time between dying and the death screen appearing in milliseconds. NOTE: this will only work in practice mode on macOS/iOS",
             "default": 500,
             "min": 0,
             "max": 10000,
@@ -33,13 +33,13 @@
         "death-screen-real-time": {
             "type": "bool",
             "name": "Ignore speedhack",
-            "description": "Use real time for the death screen delay. Useful for speedhacking levels so that you don't have to wait 2 seconds to respawn at .25x speed'",
+            "description": "Use real time for the death screen delay and animation. NOTE: this will only work in practice mode on macOS/iOS",
             "default": true
         },
         "cancel-death-screen-on-pause": {
             "type": "bool",
             "name": "Cancel death screen on pause",
-            "description": "When this option is enabled, if you pause between your death and the death screen appearing, the level will automatically restart after unpausing instead of showing the death screen",
+            "description": "When enabled, pausing before the death screen causes a restart after unpausing. NOTE: this will only work in practice mode on macOS/iOS",
             "default": false
         },
         "practice-death-screen": {

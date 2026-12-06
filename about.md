@@ -7,6 +7,9 @@ Features:
 * Fixes the bug that allows for multiple death screens to appear (usually only occurs when switching start positions)
 * Retrying the level on mouse down rather than mouse up, so that you immediately jump on frame one of the level
 * Click anywhere (other than the menu button) to retry
+
+### *these next three features only work in practice mode if you're on macOS or iOS due to limitations in Geode. I plan on submitting a pull request to fix this soon, so hopefully in the next Geode version I can remove this note*
+
 * Set a custom delay before the death screen appears
 * Keep the death screen delay and animation in real time when speedhacking
 * Cancel the death screen if you pause before it appears

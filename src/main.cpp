@@ -163,6 +163,7 @@ public:
         if (m_isPracticeMode) {
             if (!createRetryLayerOnce()) return;
         } else {
+#if !defined(GEODE_IS_MACOS) && !defined(GEODE_IS_IOS)
             m_fields->showingManagedDeath = true;
             PlayLayer::showRetryLayer();
             m_fields->showingManagedDeath = false;
@@ -171,6 +172,10 @@ public:
                     if (auto layer = typeinfo_cast<RetryLevelLayer*>(node)) trackRetryLayer(layer);
                 }
             }
+#else
+            clearDeathScreenState();
+            return;
+#endif
         }
         this->unschedule(schedule_selector(NoAutoRetryPlusPlayLayer::onPracticeDeathDelay));
     }
@@ -222,6 +227,7 @@ public:
         PlayLayer::resume();
     }
 
+#if !defined(GEODE_IS_MACOS) && !defined(GEODE_IS_IOS)
     void showRetryLayer() {
         if (m_fields->deathScreenCanceled) return;
         if (m_fields->managedNormalDeath && !m_fields->showingManagedDeath) return;
@@ -247,6 +253,7 @@ public:
         }
         scheduleDeathScreen();
     }
+#endif
 
     void delayedResetLevel() {
         if (m_isPracticeMode &&
@@ -263,10 +270,12 @@ public:
 
         if (wasDead || !m_player1 || !m_player1->m_isDead) return;
         if (m_isPracticeMode && isPracticeDeathScreenEnabled()) {
-            this->showRetryLayer();
+            if (!m_fields->deathScreenScheduledOrShown) scheduleDeathScreen();
+#if !defined(GEODE_IS_MACOS) && !defined(GEODE_IS_IOS)
         } else if (!m_isPracticeMode && !GameManager::sharedState()->getGameVariable(GameVar::AutoRetry)) {
             m_fields->managedNormalDeath = true;
             scheduleDeathScreen();
+#endif
         }
     }
 };
@@ -463,6 +472,13 @@ public:
 
 class $modify(NoAutoRetryPlusRetryLevelLayer, RetryLevelLayer) {
 public:
+
+#if defined(GEODE_IS_MACOS) || defined(GEODE_IS_IOS)
+    void showLayer(bool instant) override {
+        trackRetryLayer(this);
+        RetryLevelLayer::showLayer(instant);
+    }
+#endif
 
     void customSetup() override {
         RetryLevelLayer::customSetup();
