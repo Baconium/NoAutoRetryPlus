@@ -3,15 +3,15 @@ NoAutoRetry+ is a mod for Geometry Dash using Geode. It pretty much just makes d
 Features:
 
 * Using the up key to retry a level, just like the spacebar does
-* Makes the "death screen" pop up in practice mode
+* Make the death screen pop up in practice mode
 * Fixes the bug that allows for multiple death screens to appear (usually only occurs when switching start positions)
-* Sets a custom delay before the death screen appears in normal or practice mode
-* Optionally keeps the death screen delay and animation in real time when game speed changes
-* Optionally cancels the death screen if you pause before it appears
+* Retrying the level on mouse down rather than mouse up, so that you immediately jump on frame one of the level
+* Click anywhere (other than the menu button) to retry
+* Set a custom delay before the death screen appears
+* Keep the death screen delay and animation in real time when speedhacking
+* Cancel the death screen if you pause before it appears
 
-The death screen delay is measured in milliseconds and defaults to `500`; use `0` for the screen to appear on the next frame. If the screen is canceled by pausing, the level restarts after the remaining delay when you resume.
-
-These are all toggleable in game if you don't like a specific feature. Personally, I believe that all of these should be how the game functions in vanilla.
+All options are toggleable via mod settings, most of these features should just be in the vanilla game tho imo (or at least options in settings). Someone tell rubrub to skid my mod please :troll:
 
 Installation:
 
