@@ -41,7 +41,9 @@ namespace {
 
     RetryLevelLayer* createRetryLayer() {
 #ifdef GEODE_IS_MACOS
-        // this is supplied automatically on windows/android, but not macos
+
+        // this is supplied automatically on windows/android/ios, but not macos
+
         auto layer = new RetryLevelLayer();
         if (layer->init(" ", 230.f, true)) {
             layer->autorelease();
@@ -51,25 +53,6 @@ namespace {
         return nullptr;
 #else
         return RetryLevelLayer::create();
-#endif
-    }
-
-    void replayFromRetryLayer(RetryLevelLayer* layer) {
-#ifdef GEODE_IS_IOS
-        // ios does not support RetryLevelLayer::onReplay yet
-        if (!layer->m_mainMenu) return;
-        cocos2d::CCMenuItem* retryButton = nullptr;
-        float leftmost = FLT_MAX;
-        for (auto node : layer->m_mainMenu->getChildrenExt<cocos2d::CCNode*>()) {
-            auto item = typeinfo_cast<cocos2d::CCMenuItem*>(node);
-            if (item && item->isVisible() && item->isEnabled() && item->boundingBox().getMidX() < leftmost) {
-                leftmost = item->boundingBox().getMidX();
-                retryButton = item;
-            }
-        }
-        if (retryButton) retryButton->activate();
-#else
-        layer->onReplay(nullptr);
 #endif
     }
 }
@@ -198,7 +181,6 @@ public:
         if (m_isPracticeMode) {
             if (!createRetryLayerOnce()) return;
         } else {
-#if !defined(GEODE_IS_MACOS) && !defined(GEODE_IS_IOS)
             m_fields->managedNormalDeath = false;
             if (!findRetryLayer()) PlayLayer::showRetryLayer();
             if (auto layer = findRetryLayer()) {
@@ -206,10 +188,6 @@ public:
             } else if (!createRetryLayerOnce()) {
                 return;
             }
-#else
-            clearDeathScreenState();
-            return;
-#endif
         }
         this->unschedule(schedule_selector(NoAutoRetryPlusPlayLayer::onDeathDelay));
     }
@@ -261,7 +239,6 @@ public:
         PlayLayer::resume();
     }
 
-#if !defined(GEODE_IS_MACOS) && !defined(GEODE_IS_IOS)
     void showRetryLayer() {
         if (m_fields->deathScreenCanceled) return;
         if (m_fields->managedNormalDeath) return;
@@ -283,7 +260,6 @@ public:
         }
         scheduleDeathScreen();
     }
-#endif
 
     void delayedResetLevel() {
         if (!m_isPracticeMode && m_fields->deathScreenScheduledOrShown) return;
@@ -302,11 +278,9 @@ public:
         if (wasDead || !m_player1 || !m_player1->m_isDead) return;
         if (m_isPracticeMode && isPracticeDeathScreenEnabled()) {
             if (!m_fields->deathScreenScheduledOrShown) scheduleDeathScreen();
-#if !defined(GEODE_IS_MACOS) && !defined(GEODE_IS_IOS)
         } else if (!m_isPracticeMode && !GameManager::sharedState()->getGameVariable(GameVar::AutoRetry)) {
             m_fields->managedNormalDeath = true;
             scheduleDeathScreen();
-#endif
         }
     }
 };
@@ -410,7 +384,7 @@ public:
         }
 
         if (isInstantRetryEnabled()) {
-            replayFromRetryLayer(m_owner);
+            m_owner->onReplay(nullptr);
         }
 
         return true;
@@ -418,7 +392,7 @@ public:
 
     void ccTouchEnded(cocos2d::CCTouch* touch, cocos2d::CCEvent* event) override {
         if (m_owner && shouldRetryOnAnyClick() && !isInstantRetryEnabled() && !isTouchOverMenuButton(touch)) {
-            replayFromRetryLayer(m_owner);
+            m_owner->onReplay(nullptr);
         }
     }
 };
@@ -491,7 +465,7 @@ public:
         }
 
         if (isTouchOverRetryButton(touch)) {
-            replayFromRetryLayer(m_owner);
+            m_owner->onReplay(nullptr);
             return true;
         }
 
@@ -503,13 +477,6 @@ public:
 
 class $modify(NoAutoRetryPlusRetryLevelLayer, RetryLevelLayer) {
 public:
-
-#if defined(GEODE_IS_MACOS) || defined(GEODE_IS_IOS)
-    void showLayer(bool instant) override {
-        trackRetryLayer(this);
-        RetryLevelLayer::showLayer(instant);
-    }
-#endif
 
     void customSetup() override {
         RetryLevelLayer::customSetup();

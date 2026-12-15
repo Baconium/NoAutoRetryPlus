@@ -1,6 +1,7 @@
 ## v1.2.1 - 12/15/26
 
 * Fixed a crash with the ignore speedhack option
+* Add support for Death screen delay, Ignore speedhack, and Cancel death screen on pause for both iOS and macOS
 * Removed Herobrine
 
 ## v1.2 - 12/5/26
