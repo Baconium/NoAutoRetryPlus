@@ -1,3 +1,8 @@
+## v1.2.1 - 12/15/26
+
+* Fixed a crash with the ignore speedhack option
+* Removed Herobrine
+
 ## v1.2 - 12/5/26
 
 * New feature: Death screen delay. allows you to configure how long it should take after you die for the death screen to appear (default is 500ms like vanilla)
